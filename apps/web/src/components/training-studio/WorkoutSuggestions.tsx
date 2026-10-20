@@ -1,0 +1,15 @@
+"use client";
+import {useEffect,useState} from "react";
+import Link from "next/link";
+import {CalendarDays,Dumbbell} from "lucide-react";
+type Day={id?:string;week_number:number;day_number:number;title:string;exercises:{catalog_id:string}[]};
+type Plan={id:string;name:string};
+type Template={id:string;name:string};
+export default function WorkoutSuggestions(){
+ const [plans,setPlans]=useState<Plan[]>([]),[templates,setTemplates]=useState<Template[]>([]),[days,setDays]=useState<Record<string,Day[]>>({}),[error,setError]=useState("");
+ useEffect(()=>{let active=true;Promise.all([fetch("/api/training-plans",{cache:"no-store"}),fetch("/api/workout-templates",{cache:"no-store"})]).then(async([a,b])=>{if(!a.ok||!b.ok)throw Error("Unable to load saved routines");const [pa,te]=await Promise.all([a.json(),b.json()]);if(!active)return;setPlans(pa);setTemplates(te);const details=await Promise.all((pa as Plan[]).slice(0,20).map(async(p)=>{const r=await fetch(`/api/training-plans/${p.id}`,{cache:"no-store"});if(!r.ok)return [p.id,[]] as const;const d=await r.json();return [p.id,d.workouts??[]] as const}));if(active)setDays(Object.fromEntries(details));}).catch(e=>{if(active)setError(e instanceof Error?e.message:"Could not load workout suggestions")});return()=>{active=false}},[]);
+ return <section className="mb-6 rounded-2xl border border-white/10 bg-[#151B18] p-4 text-white"><h2 className="mb-2 text-sm font-semibold">Start from a plan or saved workout</h2><p className="mb-4 text-xs text-gray-400">Choose a session to preload exercise sets. Target reps remain placeholders until you log actual reps and weight.</p>
+ {error&&<p className="mb-2 text-xs text-red-300">{error}</p>}
+ <div className="space-y-4"><div><h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-lime-300"><CalendarDays size={14}/> Training plan days</h3><div className="max-h-64 space-y-2 overflow-y-auto">{plans.length===0?<p className="text-xs text-gray-500">No saved plans</p>:plans.map(p=><div key={p.id}><p className="mb-1 text-xs text-gray-300">{p.name}</p>{(days[p.id]??[]).map((d,i)=><Link key={d.id??i} href={`/workouts/new?plan=${p.id}&day=${d.id}`} className="mb-1 flex items-center justify-between rounded-lg border border-white/10 px-2 py-2 text-xs hover:border-lime-400/40"><span>Week {d.week_number} · Day {d.day_number} — {d.title}</span><span className="shrink-0 text-lime-300">Start</span></Link>)}</div>)}</div></div>
+ <div><h3 className="mb-2 flex items-center gap-2 text-xs font-semibold text-lime-300"><Dumbbell size={14}/> Saved workouts</h3><div className="max-h-64 space-y-2 overflow-y-auto">{templates.length===0?<p className="text-xs text-gray-500">No saved workout templates</p>:templates.map(t=><Link key={t.id} href={`/workouts/new?template=${t.id}`} className="flex items-center justify-between rounded-lg border border-white/10 px-2 py-2 text-xs hover:border-lime-400/40"><span>{t.name}</span><span className="text-lime-300">Start</span></Link>)}</div></div></div></section>;
+}

@@ -1,0 +1,33 @@
+"use client";
+import {useCallback,useEffect,useState} from "react";
+import Link from "next/link";
+import {CalendarDays,ChevronDown,ChevronRight,Loader2,RefreshCw,Sparkles,Trash2,Play} from "lucide-react";
+import WorkoutLibrary from "./WorkoutLibrary";
+import PerryPortfolioChat from "@/components/perry/PerryPortfolioChat";
+import {getError,type PlanDetail,type PlanSummary} from "./types";
+export default function TrainingStudio(){
+ const [plans,setPlans]=useState<PlanSummary[]>([]),[selected,setSelected]=useState<string|null>(null),[detail,setDetail]=useState<PlanDetail|null>(null);
+ const [loading,setLoading]=useState(true),[detailLoading,setDetailLoading]=useState(false),[error,setError]=useState(""),[requestPlan,setRequestPlan]=useState(0);
+ const refresh=useCallback(async()=>{try{const response=await fetch("/api/training-plans",{cache:"no-store"});const data=await response.json();if(!response.ok)throw Error(getError(data,"Unable to load plans"));setPlans(data);}catch(e){setError(e instanceof Error?e.message:"Unable to load plans");}finally{setLoading(false);}},[]);
+ useEffect(()=>{let active=true;Promise.resolve().then(()=>{if(active)void refresh();});return()=>{active=false;};},[refresh]);
+ useEffect(()=>{if(!selected)return;const controller=new AbortController();Promise.resolve().then(async()=>{setDetailLoading(true);try{const response=await fetch(`/api/training-plans/${selected}`,{cache:"no-store",signal:controller.signal});const data=await response.json();if(!response.ok)throw Error(getError(data,"Unable to load plan"));if(!controller.signal.aborted)setDetail(data);}catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Unable to load plan");}finally{if(!controller.signal.aborted)setDetailLoading(false);}});return()=>controller.abort();},[selected]);
+ async function deletePlan(id:string){if(!window.confirm("Delete this training plan and its scheduled sessions? Completed workout logs will NOT be deleted."))return;setError("");try{const r=await fetch(`/api/training-plans/${id}`,{method:"DELETE"});if(!r.ok){const d=await r.json();throw Error(getError(d,"Could not delete plan"));}if(selected===id){setSelected(null);setDetail(null)}await refresh();}catch(e){setError(e instanceof Error?e.message:"Could not delete plan")}}
+ function startPlan(){setRequestPlan(n=>n+1);}
+ return <main className="pr-portfolio min-h-screen bg-[#0B100D] px-5 py-7 text-white sm:px-8 lg:px-12 xl:px-16 2xl:px-20">
+  <div className="mx-auto max-w-[1900px] space-y-5">
+   <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-xs font-semibold uppercase tracking-widest text-[#B8F45A]">PR / AI Training Studio</p><h1 className="mt-2 text-3xl font-semibold">Your training, intelligently planned.</h1><p className="mt-2 text-sm text-[#96A39A]">One Perry. Multiple plans. Workouts built around you.</p></div><Link href="/portfolio" className="rounded-xl border border-white/10 px-4 py-2 text-sm text-gray-200 hover:bg-white/5">Back to Portfolio</Link></div>
+   <div className="grid items-start gap-4 xl:grid-cols-[minmax(240px,1fr)_minmax(420px,2fr)_minmax(240px,1fr)]">
+    <section aria-label="Training plans" className="pr-card min-w-0 overflow-hidden p-4 xl:sticky xl:top-5">
+     <div className="mb-4 flex items-center justify-between gap-2"><div className="flex items-center gap-2"><CalendarDays size={18} className="text-[#B8F45A]"/><h2 className="font-semibold">Training Plans</h2></div><button aria-label="Refresh plans" onClick={()=>{void refresh();}} className="rounded-lg p-2 text-gray-300 hover:bg-white/10"><RefreshCw size={15}/></button></div>
+     <button type="button" onClick={startPlan} className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#B8F45A] px-3 py-3 text-sm font-semibold text-[#0B100D]"><Sparkles size={17}/> Create with Perry</button>
+     <p className="mb-3 text-[11px] text-[#87968B]">Use <strong>Create yourself</strong> in Perry for a manual plan with catalog exercises.</p>
+     {loading?<p className="flex items-center gap-2 text-xs text-gray-400"><Loader2 size={14} className="animate-spin"/> Loading plans...</p>:plans.length===0?<div className="rounded-xl border border-dashed border-white/10 p-5 text-center text-xs text-[#96A39A]">No saved training plans yet. Ask Perry to create one.</div>:<div className="space-y-2">{plans.map(plan=><div key={plan.id} className="relative"><button type="button" onClick={()=>{setSelected(selected===plan.id?null:plan.id);setDetail(null);}} className={`w-full rounded-xl border p-3 text-left transition ${selected===plan.id?"border-[#B8F45A]/60 bg-[#1D2C20]":"border-white/10 bg-[#121A15] hover:border-[#B8F45A]/30"}`}><div className="flex items-center justify-between gap-2"><p className="truncate text-sm font-medium">{plan.name}</p>{selected===plan.id?<ChevronDown size={15}/>:<ChevronRight size={15}/>}</div><p className="mt-1 text-xs text-[#96A39A]">{plan.duration_weeks} weeks · {plan.days_per_week} days/week</p><p className="mt-2 text-[10px] uppercase tracking-wider text-[#B8F45A]">{plan.status}</p></button><button type="button" aria-label={`Delete ${plan.name}`} title="Delete plan" onClick={()=>void deletePlan(plan.id)} className="absolute bottom-3 right-3 rounded-lg p-1 text-gray-500 hover:text-red-300"><Trash2 size={15}/></button></div>)}</div>}
+     {selected&&<div className="mt-3 rounded-xl border border-white/10 bg-[#101712] p-3">{detailLoading?<p className="text-xs text-gray-400">Loading sessions...</p>:detail?<><h3 className="text-sm font-semibold">{detail.name}</h3><p className="my-2 text-xs text-[#96A39A]">{detail.goal}</p><div className="max-h-72 space-y-2 overflow-y-auto">{detail.workouts.map((w,i)=><div key={w.id??i} className="rounded-lg border border-white/10 p-2"><div className="flex items-center justify-between gap-2"><p className="text-xs font-medium">Week {w.week_number}, day {w.day_number} — {w.title}</p><Link href={`/workouts/new?plan=${selected}&day=${w.id}`} className="flex shrink-0 items-center gap-1 rounded-md bg-[#B8F45A] px-2 py-1 text-[11px] font-semibold text-black"><Play size={12}/> Start</Link></div>{w.exercises.map((e,j)=><p key={j} className="mt-1 text-[11px] text-[#96A39A]">{e.catalog_id} · {e.sets} × {e.reps_min}{e.reps_max!==e.reps_min?`–${e.reps_max}`:""}</p>)}</div>)}</div></>:null}</div>}
+    </section>
+    <PerryPortfolioChat studio requestPlan={requestPlan} onPlanSaved={id=>{setSelected(id);setLoading(true);void refresh();}}/>
+    <WorkoutLibrary/>
+
+   </div>{error&&<p role="alert" className="rounded-xl border border-red-500/20 p-3 text-sm text-red-300">{error}</p>}
+  </div>
+ </main>;
+}

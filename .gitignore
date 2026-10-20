@@ -1,0 +1,144 @@
+
+# ==================================================
+# PR — Agentic AI Fitness Platform
+# Root .gitignore
+# ==================================================
+
+# -----------------------------
+# Python / FastAPI
+# -----------------------------
+__pycache__/
+*.py[cod]
+*$py.class
+
+venv/
+.venv/
+env/
+ENV/
+.python-version
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# -----------------------------
+# Environment Variables / Secrets
+# -----------------------------
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secrets/
+
+# -----------------------------
+# Next.js / React / Node.js
+# -----------------------------
+node_modules/
+.next/
+out/
+.turbo/
+.vercel/
+.nx/
+coverage/
+*.tsbuildinfo
+
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.pnpm-debug.log*
+
+# -----------------------------
+# Local Database / Dumps
+# -----------------------------
+*.sqlite
+*.sqlite3
+*.db
+
+*.sql.gz
+*.dump
+*.backup
+*.bak
+
+# -----------------------------
+# Local Uploads / Generated Media
+# -----------------------------
+uploads/
+temp/
+tmp/
+*.tmp
+
+# Keep application assets in public/
+# Do not ignore images/videos globally.
+
+# -----------------------------
+# Logs
+# -----------------------------
+*.log
+logs/
+
+# -----------------------------
+# macOS / IDE
+# -----------------------------
+.DS_Store
+Thumbs.db
+
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json
+
+*.swp
+*.swo
+*~
+
+# -----------------------------
+# Temporary Development Backups
+# -----------------------------
+*.backup.tsx
+*.backup.ts
+*.backup.py
+*.orig
+*.rej
+
+# -----------------------------
+# Local Testing / Scratch
+# -----------------------------
+.cache/
+playwright-report/
+test-results/
+
+# -----------------------------
+# Infrastructure Secrets
+# -----------------------------
+infrastructure/.env
+infrastructure/.env.*
+!infrastructure/.env.example
+
+# -----------------------------
+# IMPORTANT: KEEP TRACKED
+# -----------------------------
+# apps/api/alembic/
+# apps/api/alembic/versions/
+# infrastructure/docker-compose.yml
+# apps/api/data/exercises.json
+# apps/web/pnpm-lock.yaml
+# apps/web/package.json
+# apps/api/requirements.txt
