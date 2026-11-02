@@ -1,8 +1,16 @@
-
+import os
+from pathlib import Path
+from dotenv import load_dotenv
 from pydantic_settings import (
     BaseSettings,
     SettingsConfigDict,
 )
+
+# Resolve the backend root directory: apps/api/
+BASE_DIR = Path(__file__).resolve().parents[2]
+
+# Automatically load apps/api/.env
+load_dotenv(BASE_DIR / ".env")
 
 
 class Settings(BaseSettings):
